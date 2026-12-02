@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ScaleTok — How Should Latent Token Budgets Scale?</title>
+  <meta name="description" content="ScaleTok studies how visual token budgets should scale with image area. Square-root allocation approaches linear reconstruction fidelity with half as many tokens at 512 × 512.">
+  <meta name="theme-color" content="#117e79">
+  <meta property="og:title" content="ScaleTok: How Should Latent Token Budgets Scale for Diffusion Transformers?">
+  <meta property="og:description" content="Half the visual tokens. Comparable generation quality. A study of fixed, square-root, and linear token allocation across image geometries.">
+  <meta property="og:image" content="assets/teaser.webp">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <a class="wordmark" href="#top" aria-label="ScaleTok home">Scale<span>Tok</span></a>
+    <nav aria-label="Page sections"><a href="#overview">Overview</a><a href="#method">Method</a><a href="#text-registers">Text registers</a><a href="#results">Results</a><a href="#citation">Citation</a></nav>
+  </header>
+  <main id="main">
+    <section class="hero container" id="top" aria-labelledby="project-title">
+      <p class="eyebrow">Visual tokenization for diffusion transformers</p>
+      <h1 id="project-title"><span class="project-name">ScaleTok</span><span class="project-title">How Should Latent Token Budgets<br class="desktop-break"> Scale for Diffusion Transformers?</span></h1>
+      <p class="authors"><span><a href="https://yusufdalva.github.io/">Yusuf Dalva</a><sup>1,2</sup></span><span><a href="https://arpitbansal297.github.io/">Arpit Bansal</a><sup>1</sup></span><span><a href="https://ashwinipokle.github.io/">Ashwini Pokle</a><sup>1</sup></span><span><a href="https://sites.google.com/view/milanfarhome/">Peyman Milanfar</a><sup>1</sup></span><span><a href="https://mdelbra.github.io/">Mauricio Delbracio</a><sup>1</sup></span></p>
+      <p class="affiliations"><span><sup>1</sup> Google</span><span><sup>2</sup> Virginia Tech</span></p>
+      <div class="hero-actions"><a class="button primary" href="assets/scaletok-paper.pdf" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M8 13h8M8 17h6"/></svg>Paper PDF</a><a class="button secondary" href="#citation">BibTeX</a></div>
+      <p class="takeaway"><strong>Half the visual tokens. Comparable generation quality.</strong><br>Let token budgets grow with the square root of image area.</p>
+      <figure class="teaser">
+        <div class="teaser-panels">
+          <button class="figure-button teaser-panel" type="button" data-zoom="assets/teaser-tradeoff.webp" data-caption="Token–quality trade-off: fixed, square-root and linear allocation with 256 text-token positions." aria-label="Enlarge token–quality trade-off panel"><img src="assets/teaser-tradeoff.webp" width="1010" height="1212" alt="Token–quality trade-off plots at 256 by 512 and 512 by 512, comparing fixed, square-root and linear allocation." fetchpriority="high"></button>
+          <button class="figure-button teaser-panel" type="button" data-zoom="assets/teaser-detail.webp" data-caption="Matched detail crops at 512 × 512: bird head at 5× and lemur tail at 4×." aria-label="Enlarge reconstruction detail panel"><img src="assets/teaser-detail.webp" width="1447" height="1212" alt="Matched crops of a bird’s head and lemur’s tail under fixed, square-root and linear allocation, alongside input and ground truth." fetchpriority="high"></button>
+          <button class="figure-button teaser-panel" type="button" data-zoom="assets/teaser-workspace.webp" data-caption="Padded text workspace: changing text-token capacity while holding the class name fixed." aria-label="Enlarge text-token capacity panel"><img src="assets/teaser-workspace.webp" width="810" height="1212" alt="Padded text positions increasing from 128 to 256, with reconstruction FID improving for fixed and square-root allocation but worsening for linear allocation." fetchpriority="high"></button>
+        </div>
+        <figcaption>At 512 × 512, square-root allocation approaches linear reconstruction fidelity with half as many visual tokens. <a href="assets/teaser.pdf" target="_blank" rel="noopener">View vector figure</a></figcaption>
+      </figure>
+      <div class="key-results" aria-label="Key results at 512 by 512">
+        <div><strong>512 <span>vs. 1024</span></strong><p>visual tokens</p></div>
+        <div><strong>53.2<span>%</span></strong><p>lower estimated DiT-XL FLOPs</p></div>
+        <div><strong>1.733 <span>vs. 1.843</span></strong><p>generation FID · lower is better</p></div>
+      </div>
+      <p class="metric-note">Square-root vs. linear allocation at 512 × 512, with the Base tokenizer and 256 text-token positions. FLOPs are estimated per denoising step.</p>
+    </section>
+
+    <section class="tinted" id="overview" aria-labelledby="abstract-title"><div class="prose container">
+      <p class="eyebrow">Overview</p><h2 id="abstract-title">A smaller visual budget can go a long way.</h2>
+      <p>Training generative vision models natively across multiple resolutions and aspect ratios is costly with standard patch-based tokenizers. The visual token count grows linearly with image area, while the cost of computing self-attention scores in a diffusion transformer grows quadratically with token count.</p>
+      <p>We introduce <strong>ScaleTok</strong>, a continuous visual tokenizer that decouples latent sequence length from the patch grid. Its Continuous Aspect-Aware Positional Embeddings (CAPE) crop a shared coordinate grid to each aspect ratio before interpolation, enabling us to compare <strong>fixed, square-root, and linear allocation</strong> while training a single tokenizer per configuration jointly across four ImageNet-1K geometries.</p>
+      <p>To distinguish the capacity available inside the tokenizer from the visual budget passed to the generator, we vary the number of padded text positions while holding the class name and visual budget fixed. With a ViT-B/16 backbone, these additional positions improve reconstruction FID under fixed and square-root allocation at larger image sizes but worsen it under linear allocation, suggesting a register-like role when the visual budget is constrained.</p>
+      <p>At 512 × 512 with 256 text-token positions, square-root allocation approaches linear reconstruction fidelity with half as many visual tokens and yields comparable generation FID at roughly half the estimated DiT-XL cost per denoising step.</p>
+    </div></section>
+
+    <section class="section container allocation-section" id="allocation" aria-labelledby="allocation-title">
+      <div class="section-intro"><p class="eyebrow">Explore the scaling rules</p><h2 id="allocation-title">More pixels. How many more tokens?</h2><p>Change the image geometry to compare token budgets and measured reconstruction quality. Each dot below represents one visual token. Resolutions are height × width.</p></div>
+      <div class="allocation-controls">
+        <div class="resolution-choices" role="group" aria-label="Image resolution">
+          <button type="button" data-resolution="0" aria-pressed="true">256 × 256</button>
+          <button type="button" data-resolution="1" aria-pressed="false">256 × 512</button>
+          <button type="button" data-resolution="2" aria-pressed="false">512 × 256</button>
+          <button type="button" data-resolution="3" aria-pressed="false">512 × 512</button>
+        </div>
+        <button type="button" class="play-control" id="play-allocation" aria-label="Play token allocation animation"><svg class="play-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l8 5-8 5z"/></svg><svg class="pause-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zm5 0h3v10H9z"/></svg><span>Play animation</span></button>
+      </div>
+      <div class="allocation-grid">
+        <div class="geometry-card"><p class="allocation-label">Image geometry</p><div class="geometry-stage"><div id="image-geometry" style="width:50%;height:50%"><span></span><span></span><span></span><span></span></div></div><strong id="geometry-label">256 × 256</strong><p id="area-label">1× image area</p></div>
+        <div class="budget-card fixed-budget"><h3>Fixed</h3><p class="budget-rule">K = 256</p><canvas id="tokens-fixed" width="512" height="512" aria-hidden="true"></canvas><p class="budget-count"><strong id="count-fixed">256</strong> <span>tokens</span></p></div>
+        <div class="budget-card sqrt-budget"><h3>Square-root</h3><p class="budget-rule">K = round(256 √a)</p><canvas id="tokens-sqrt" width="512" height="512" aria-hidden="true"></canvas><p class="budget-count"><strong id="count-sqrt">256</strong> <span>tokens</span></p></div>
+        <div class="budget-card linear-budget"><h3>Linear</h3><p class="budget-rule">K = 256a</p><canvas id="tokens-linear" width="512" height="512" aria-hidden="true"></canvas><p class="budget-count"><strong id="count-linear">256</strong> <span>tokens</span></p></div>
+      </div>
+      <p class="allocation-insight" id="allocation-insight">At the base resolution, all three rules use 256 visual tokens.</p>
+      <p class="allocation-note">a is image area relative to 256 × 256. Dot placement illustrates token counts, not spatial patch locations. Selecting a resolution pauses the animation.</p>
+      <div class="quality-heading"><div><h3 id="quality-title">Reconstruction quality</h3><p>All four resolutions · ImageNet-1K · 256 text-token positions</p></div><div class="segmented-control" role="group" aria-label="Tokenizer backbone"><button type="button" data-backbone="base" aria-pressed="true">Base</button><button type="button" data-backbone="micro" aria-pressed="false">Micro</button></div></div>
+      <div class="quality-toolbar"><div class="segmented-control" role="group" aria-label="Reconstruction metric"><button type="button" data-quality-metric="0" aria-pressed="true">FID ↓</button><button type="button" data-quality-metric="1" aria-pressed="false">IS ↑</button><button type="button" data-quality-metric="2" aria-pressed="false">PSNR ↑</button><button type="button" data-quality-metric="3" aria-pressed="false">SSIM ↑</button></div><p id="quality-metric-description">Reconstruction FID · lower is better</p></div>
+      <div class="quality-grid" id="quality-charts" aria-labelledby="quality-title"></div>
+      <p class="quality-note">Measured results from the paper’s square and rectangular reconstruction tables. FID and IS here are reconstruction metrics (rFID and rIS). Each metric keeps the same zero-based scale across resolutions and backbones; bold values mark the best allocation at each resolution.</p>
+      <p class="sr-only" id="quality-status" role="status" aria-live="polite"></p>
+      <noscript><p class="quality-note">Enable JavaScript to explore the reconstruction charts and token animation. Full results are available in the Paper PDF.</p></noscript>
+      <p class="sr-only" id="allocation-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="section container budget-comparison" id="budget-comparison" aria-labelledby="comparison-title">
+      <div class="section-intro"><p class="eyebrow">Look closer</p><h2 id="comparison-title">The same image. Three token budgets.</h2><p>Compare the input with fixed, square-root, and linear reconstructions at 512 × 512. The default views use the exact detail crops from Figure 1.</p></div>
+      <div class="comparison-controls">
+        <div class="example-choices" role="group" aria-label="Reconstruction example"><button type="button" data-example="goldfinch" aria-label="Sample 1" aria-pressed="true">1</button><button type="button" data-example="lemur" aria-label="Sample 2" aria-pressed="false">2</button></div>
+        <div class="zoom-controls"><button type="button" id="figure-crop" aria-pressed="true">Figure crop</button><button type="button" id="reset-zoom">Full image</button><label for="comparison-zoom">Zoom</label><input id="comparison-zoom" type="range" min="1" max="8" step="0.5" value="5" aria-describedby="comparison-help"><output id="zoom-value" for="comparison-zoom">5×</output></div>
+      </div>
+      <div class="comparison-grid" id="comparison-grid">
+        <figure class="comparison-card"><figcaption><strong>Input</strong><span>Reference image</span></figcaption><button type="button" class="comparison-viewport" data-comparison="input" data-zoom="assets/budget-crops/1_input.png" data-caption="Sample 1 · Input reference · 512 × 512" aria-label="Enlarge sample 1 input reference" aria-describedby="comparison-help"><img src="assets/budget-crops/1_input.png" width="512" height="512" alt="Sample 1 input reference at 512 × 512" loading="lazy" draggable="false"></button></figure>
+        <figure class="comparison-card fixed-comparison"><figcaption><strong>Fixed</strong><span>256 visual tokens</span></figcaption><button type="button" class="comparison-viewport" data-comparison="fixed" data-zoom="assets/budget-crops/1_fixed.png" data-caption="Sample 1 · Fixed allocation · 256 visual tokens · 512 × 512" aria-label="Enlarge sample 1 fixed reconstruction" aria-describedby="comparison-help"><img src="assets/budget-crops/1_fixed.png" width="512" height="512" alt="Sample 1 fixed reconstruction with 256 visual tokens" loading="lazy" draggable="false"></button></figure>
+        <figure class="comparison-card sqrt-comparison"><figcaption><strong>Square-root</strong><span>512 visual tokens</span></figcaption><button type="button" class="comparison-viewport" data-comparison="sqrt" data-zoom="assets/budget-crops/1_sqrt.png" data-caption="Sample 1 · Square-root allocation · 512 visual tokens · 512 × 512" aria-label="Enlarge sample 1 square-root reconstruction" aria-describedby="comparison-help"><img src="assets/budget-crops/1_sqrt.png" width="512" height="512" alt="Sample 1 square-root reconstruction with 512 visual tokens" loading="lazy" draggable="false"></button></figure>
+        <figure class="comparison-card linear-comparison"><figcaption><strong>Linear</strong><span>1024 visual tokens</span></figcaption><button type="button" class="comparison-viewport" data-comparison="linear" data-zoom="assets/budget-crops/1_linear.png" data-caption="Sample 1 · Linear allocation · 1024 visual tokens · 512 × 512" aria-label="Enlarge sample 1 linear reconstruction" aria-describedby="comparison-help"><img src="assets/budget-crops/1_linear.png" width="512" height="512" alt="Sample 1 linear reconstruction with 1024 visual tokens" loading="lazy" draggable="false"></button></figure>
+      </div>
+      <p class="comparison-help" id="comparison-help">Sample 1 uses the bird-head crop at 5×; sample 2 uses the tail crop at 4×. Drag a panel to explore another region, or use arrow keys when focused. Home restores the figure crop. Click any panel to enlarge its current image.</p>
+      <p class="sr-only" id="comparison-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="section container register-section" id="text-registers" aria-labelledby="register-title">
+      <div class="section-intro"><p class="eyebrow">Text-register capacity</p><h2 id="register-title">More workspace. The same class name.</h2><p>Increase padded text capacity from 128 to 256 positions while keeping the class name and visual token budget fixed. These extra positions stay inside the tokenizer; they do not lengthen the visual sequence passed to DiT.</p></div>
+      <div class="register-controls"><div class="resolution-choices" role="group" aria-label="Text-register comparison resolution"><button type="button" data-register-resolution="0" aria-pressed="false">256 × 256</button><button type="button" data-register-resolution="1" aria-pressed="false">256 × 512</button><button type="button" data-register-resolution="2" aria-pressed="false">512 × 256</button><button type="button" data-register-resolution="3" aria-pressed="true">512 × 512</button></div><p>Base tokenizer · reconstruction FID ↓</p></div>
+      <div class="register-grid" id="register-charts"></div>
+      <p class="register-insight" id="register-insight"></p>
+      <p class="quality-note">The results are consistent with a register-like role for padded text positions. The benefit depends on allocation and geometry; the bars show the measured values rather than assuming that more positions always help. Micro was evaluated only at T = 256, so this capacity comparison uses Base.</p>
+      <p class="sr-only" id="register-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="section container" id="method" aria-labelledby="method-title">
+      <div class="section-intro"><p class="eyebrow">Method</p><h2 id="method-title">One tokenizer. Multiple image geometries.</h2><p>ScaleTok separates the image patch grid from the latent sequence. An allocation rule sets the visual budget; CAPE lets the same model handle different resolutions and aspect ratios.</p></div>
+      <figure><button class="figure-button" type="button" data-zoom="assets/framework.webp" data-caption="ScaleTok architecture and Continuous Aspect-Aware Positional Embeddings." aria-label="Enlarge ScaleTok method diagram"><img src="assets/framework.webp" width="1384" height="644" alt="ScaleTok encoder and decoder with learned latent tokens, followed by CAPE cropping and interpolation for different image geometries." loading="lazy"></button><figcaption>The encoder maps image patches and text to a variable-length latent sequence. CAPE crops and resizes shared positional embeddings to fit each geometry. <a href="assets/framework.pdf" target="_blank" rel="noopener">View vector figure</a></figcaption></figure>
+      <div class="method-points"><div><h3>Choose the allocation rule</h3><p>Fixed, square-root, and linear rules vary how quickly the latent budget grows with image area.</p></div><div><h3>Preserve aspect-ratio structure</h3><p>CAPE crops a shared coordinate grid before interpolation, avoiding unequal stretching along the image axes.</p></div><div><h3>Study text-token capacity</h3><p>Extra padded text positions can help reconstruction without entering the downstream DiT sequence.</p></div></div>
+    </section>
+
+    <section class="section results-section" id="results" aria-labelledby="results-title"><div class="container">
+      <div class="section-intro"><p class="eyebrow">Results</p><h2 id="results-title">Reconstruction fidelity meets generation efficiency.</h2><p>Square-root allocation gives a strong trade-off between image quality and downstream compute. Each configuration uses a single tokenizer trained jointly across four geometries.</p></div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Results table, scroll horizontally on small screens"><table><caption>ImageNet-1K · 512 × 512 · Base backbone · 256 text-token positions</caption><thead><tr><th scope="col">Allocation</th><th scope="col">Visual tokens</th><th scope="col">rFID ↓</th><th scope="col">gFID ↓</th><th scope="col">DiT-XL GFLOPs ↓</th></tr></thead><tbody><tr class="highlight"><th scope="row">Square-root</th><td>512</td><td>0.5123</td><td>1.733</td><td>490.4</td></tr><tr><th scope="row">Linear</th><td>1024</td><td>0.4963</td><td>1.843</td><td>1048.5</td></tr></tbody></table></div>
+      <p class="table-note">Generation uses DiT-XL. FLOPs are theoretical estimates per denoising step, not measured wall-clock speedups.</p>
+      <div class="gallery-heading"><h3>Qualitative results</h3><div class="tabs" role="tablist" aria-label="Result type"><button id="tab-rec" role="tab" aria-selected="true" aria-controls="panel-rec" type="button">Reconstruction</button><button id="tab-gen" role="tab" aria-selected="false" aria-controls="panel-gen" tabindex="-1" type="button">Generation</button></div></div>
+      <div id="panel-rec" role="tabpanel" aria-labelledby="tab-rec"><figure><button class="figure-button" type="button" data-zoom="assets/reconstruction.webp" data-caption="Reconstruction comparisons across four image geometries. Each pair shows input and reconstruction." aria-label="Enlarge reconstruction results"><img src="assets/reconstruction.webp" width="1389" height="652" alt="Input and reconstructed images of dogs, birds, elephants and chestnuts across square, wide and tall geometries using linear and square-root token allocation." loading="lazy"></button><figcaption>Matched input and reconstruction pairs across 256 × 256, 512 × 512, 256 × 512, and 512 × 256 images. <a href="assets/reconstruction.pdf" target="_blank" rel="noopener">View vector figure</a></figcaption></figure></div>
+      <div id="panel-gen" role="tabpanel" aria-labelledby="tab-gen" hidden><figure><button class="figure-button" type="button" data-zoom="assets/generation.webp" data-caption="Class-conditional generation with DiT-XL. Each column compares the same ImageNet class across tokenizers." aria-label="Enlarge generation results"><img src="assets/generation.webp" width="2421" height="1139" alt="Class-conditional samples of lorikeets, butterflies, sharks, dogs, mushrooms, cabbage, coastlines and geysers from SDVAE, TexTok and ScaleTok." loading="lazy"></button><figcaption>Class-conditional generation samples at 512 × 512. Each column compares the same class across tokenizers. <a href="assets/generation.pdf" target="_blank" rel="noopener">View vector figure</a></figcaption></figure></div>
+    </div></section>
+
+    <section class="section container citation-section" id="citation" aria-labelledby="citation-title"><div class="citation-heading"><div><p class="eyebrow">Citation</p><h2 id="citation-title">BibTeX</h2></div><button type="button" class="button secondary" id="copy-citation">Copy citation</button></div><pre><code id="bibtex">@misc{dalva2026scaletok,
+  title = {ScaleTok: How Should Latent Token Budgets Scale
+           for Diffusion Transformers?},
+  author = {Yusuf Dalva and Arpit Bansal and Ashwini Pokle
+            and Peyman Milanfar and Mauricio Delbracio},
+  year = {2026},
+  note = {Manuscript}
+}</code></pre><p class="copy-status" id="copy-status" role="status" aria-live="polite"></p></section>
+  </main>
+  <footer class="container"><p>ScaleTok · Google &amp; Virginia Tech</p><p><a href="https://yusufdalva.github.io/">More projects by Yusuf Dalva</a></p></footer>
+  <dialog id="figure-dialog" aria-label="Enlarged research figure"><div class="dialog-top"><p id="dialog-caption"></p><button type="button" id="close-dialog" aria-label="Close enlarged figure">Close</button></div><img id="dialog-image" alt=""></dialog>
+</body>
+</html>
