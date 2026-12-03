@@ -12,12 +12,13 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script src="app.js" defer></script>
+  <script src="explainer.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
     <a class="wordmark" href="#top" aria-label="ScaleTok home">Scale<span>Tok</span></a>
-    <nav aria-label="Page sections"><a href="#overview">Overview</a><a href="#method">Method</a><a href="#text-registers">Text registers</a><a href="#results">Results</a><a href="#citation">Citation</a></nav>
+    <nav aria-label="Page sections"><a href="#explainer">Animation</a><a href="#overview">Overview</a><a href="#method">Method</a><a href="#text-registers">Text registers</a><a href="#results">Results</a><a href="#citation">Citation</a></nav>
   </header>
   <main id="main">
     <section class="hero container" id="top" aria-labelledby="project-title">
@@ -41,6 +42,44 @@
         <div><strong>1.733 <span>vs. 1.843</span></strong><p>generation FID · lower is better</p></div>
       </div>
       <p class="metric-note">Square-root vs. linear allocation at 512 × 512, with the Base tokenizer and 256 text-token positions. FLOPs are estimated per denoising step.</p>
+    </section>
+
+    <section class="section container explainer-section" id="explainer" aria-labelledby="explainer-title">
+      <div class="section-intro"><p class="eyebrow">Watch the idea</p><h2 id="explainer-title">From image geometry to token budgets.</h2><p>Follow the image from CAPE coordinates to visual latents, then compare how the token budget scales.</p></div>
+      <div class="explainer-card">
+        <div class="explainer-toolbar">
+          <p><span class="explainer-duration">37 seconds</span><span>Silent explainer</span></p>
+          <div class="explainer-actions" hidden>
+            <button type="button" class="play-control" id="play-explainer" aria-controls="explainer-video" aria-label="Play explainer animation"><svg class="play-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l8 5-8 5z"/></svg><svg class="pause-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zm5 0h3v10H9z"/></svg><span>Play</span></button>
+            <button type="button" class="explainer-replay" id="replay-explainer" aria-controls="explainer-video">Replay</button>
+          </div>
+        </div>
+        <div class="explainer-media">
+          <video id="explainer-video" width="1920" height="1080" controls playsinline muted preload="none" poster="assets/animation/scaletok-explainer-poster.jpg" aria-label="ScaleTok animated explanation" aria-describedby="explainer-description">
+            <source src="assets/animation/scaletok-explainer.mp4" type="video/mp4">
+            <p>Your browser cannot play this animation. <a href="assets/animation/scaletok-explainer.mp4">Open the MP4</a> or read the explanation below.</p>
+          </video>
+        </div>
+        <div class="explainer-chapters" role="group" aria-label="Jump to an animation chapter" hidden>
+          <button type="button" data-explainer-chapter="0" aria-controls="explainer-video" aria-current="true"><span>The question</span><small>0:00</small></button>
+          <button type="button" data-explainer-chapter="1" aria-controls="explainer-video"><span>CAPE</span><small>0:04</small></button>
+          <button type="button" data-explainer-chapter="2" aria-controls="explainer-video"><span>Visual bottleneck</span><small>0:08</small></button>
+          <button type="button" data-explainer-chapter="3" aria-controls="explainer-video"><span>Budget rules</span><small>0:14</small></button>
+          <button type="button" data-explainer-chapter="4" aria-controls="explainer-video"><span>Class-name padding</span><small>0:19</small></button>
+          <button type="button" data-explainer-chapter="5" aria-controls="explainer-video"><span>The trade-off</span><small>0:28</small></button>
+        </div>
+        <div class="explainer-caption" id="explainer-description"><strong id="explainer-chapter-title">Do larger images need proportionally more visual tokens?</strong><p id="explainer-chapter-description">ScaleTok studies how the visual budget should grow with image area, using a shared framework to compare three allocation rules.</p></div>
+      </div>
+      <p class="explainer-help" id="explainer-help">Use the player to pause, scrub, or watch in full screen. A text explanation is available below.</p>
+      <p class="sr-only" id="explainer-status" role="status" aria-live="polite"></p>
+      <details class="explainer-transcript"><summary>Read the animation</summary><div>
+        <p><strong>The question.</strong> Doubling both image dimensions gives four times the image area. Does the visual token budget need to grow at the same rate?</p>
+        <p><strong>CAPE: shared coordinates.</strong> Crop shared positional coordinates to the image aspect ratio, then interpolate them to the target patch grid. This supports the evaluated square, wide, and tall geometries.</p>
+        <p><strong>Where the budget enters.</strong> Image area and an allocation rule set K learned latent tokens before encoding. The class name provides fixed conditioning to the encoder and decoder. The encoder produces K visual latents for reconstruction and for training the DiT. At generation time, DiT denoises noise into sampled visual latents, which pass through the tokenizer decoder to produce an image.</p>
+        <p><strong>Three allocation rules.</strong> All rules start with 256 tokens at 256 × 256. At 512 × 512, fixed uses 256, square-root uses 512, and linear uses 1024. Each configuration has its own tokenizer trained jointly across the four evaluated geometries.</p>
+        <p><strong>Same class name, extra positions.</strong> Increasing padding in the class-name sequence from 128 to 256 total positions keeps the class name and visual budget fixed. For Base at 512 × 512, reconstruction FID changes from 0.8012 to 0.7595 under fixed allocation, 0.6244 to 0.5123 under square-root allocation, and 0.4243 to 0.4963 under linear allocation. Lower is better: the benefit depends on visual capacity. These conditioning positions stay inside the tokenizer and do not enter DiT.</p>
+        <p><strong>The trade-off.</strong> With Base and 256 text positions at 512 × 512, square-root allocation uses 512 versus 1024 visual tokens and 53.2% fewer estimated DiT-XL FLOPs per denoising step than linear allocation. Generation FID is 1.733 versus 1.843.</p>
+      </div></details>
     </section>
 
     <section class="tinted" id="overview" aria-labelledby="abstract-title"><div class="prose container">
@@ -71,6 +110,7 @@
       <p class="allocation-insight" id="allocation-insight">At the base resolution, all three rules use 256 visual tokens.</p>
       <p class="allocation-note">a is image area relative to 256 × 256. Dot placement illustrates token counts, not spatial patch locations. Selecting a resolution pauses the animation.</p>
       <div class="quality-heading"><div><h3 id="quality-title">Reconstruction quality</h3><p>All four resolutions · ImageNet-1K · 256 text-token positions</p></div><div class="segmented-control" role="group" aria-label="Tokenizer backbone"><button type="button" data-backbone="base" aria-pressed="true">Base</button><button type="button" data-backbone="micro" aria-pressed="false">Micro</button></div></div>
+      <p class="backbone-note"><strong>What is Micro?</strong> A smaller tokenizer backbone with a hidden width of 192, compared with 768 for Base. Both use 12-layer encoders and decoders. Switching to Micro changes model capacity while keeping the image resolutions, visual token budgets, and 256 text-token positions the same.</p>
       <div class="quality-toolbar"><div class="segmented-control" role="group" aria-label="Reconstruction metric"><button type="button" data-quality-metric="0" aria-pressed="true">FID ↓</button><button type="button" data-quality-metric="1" aria-pressed="false">IS ↑</button><button type="button" data-quality-metric="2" aria-pressed="false">PSNR ↑</button><button type="button" data-quality-metric="3" aria-pressed="false">SSIM ↑</button></div><p id="quality-metric-description">Reconstruction FID · lower is better</p></div>
       <div class="quality-grid" id="quality-charts" aria-labelledby="quality-title"></div>
       <p class="quality-note">Measured results from the paper’s square and rectangular reconstruction tables. FID and IS here are reconstruction metrics (rFID and rIS). Each metric keeps the same zero-based scale across resolutions and backbones; bold values mark the best allocation at each resolution.</p>

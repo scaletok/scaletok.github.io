@@ -24,3 +24,55 @@
 @media(max-width:850px){.quality-grid,.comparison-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.register-card{padding:20px 16px}.topbar{flex-wrap:wrap;height:auto;min-height:66px;padding-block:14px}.topbar nav{flex-wrap:wrap;gap:8px 18px}}
 @media(max-width:600px){.quality-grid,.register-grid{grid-template-columns:1fr}.quality-heading{align-items:flex-start;flex-direction:column;gap:12px}.quality-heading h3{font-size:1.3rem}.quality-card,.register-card{padding:22px}.comparison-controls{gap:14px}.zoom-controls{width:100%;gap:8px}.zoom-controls input{flex:1;width:auto}.comparison-grid{gap:10px}.comparison-card{padding:8px;border-radius:14px}.comparison-card figcaption strong{font-size:.875rem}.comparison-card figcaption span{font-size:.6875rem}.segmented-control button{padding-inline:12px}}
 @media(prefers-reduced-motion:reduce){.quality-bar,.register-bar{transition:none}}
+
+/* The explanation-led X animation, with readable chapter summaries. */
+.backbone-note{border-left:3px solid #80b7b1;background:#f1f8f5;border-radius:0 10px 10px 0;padding:14px 18px;margin:-4px 0 24px;font-size:1rem;line-height:1.75;color:var(--muted)}
+.backbone-note strong{color:var(--teal-dark)}
+.explainer-section{padding-top:44px}
+.explainer-card{overflow:hidden;border:1px solid #cbdcda;border-radius:24px;background:#fff;box-shadow:0 12px 42px #153c3509}
+.explainer-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 22px;background:#f2f8f6}
+.explainer-toolbar>p{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:.875rem}
+.explainer-duration{font-weight:650;color:var(--teal-dark);padding-right:12px;border-right:1px solid #c3d8d3}
+.explainer-actions{display:flex;gap:6px;align-items:center}
+.explainer-actions .play-control{min-width:102px;justify-content:center;font-size:.875rem}
+.explainer-replay{border:0;background:transparent;border-radius:999px;color:var(--teal-dark);padding:10px 14px;min-height:44px;font-size:.875rem}
+.explainer-replay:hover{background:#e3efeb}
+.explainer-media{aspect-ratio:16/9;background:#102f33}
+.explainer-media video{display:block;width:100%;height:100%;object-fit:contain}
+.explainer-chapters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-bottom:1px solid var(--line);background:#f8fbfa}
+.explainer-chapters button{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;min-height:78px;border:0;border-top:3px solid transparent;background:transparent;padding:14px 16px;color:var(--muted);text-align:left;font-size:.875rem;line-height:1.4}
+.explainer-chapters button+button{border-left:1px solid #e1eae7}
+.explainer-chapters button span{font-weight:600}
+.explainer-chapters button small{font-size:.8125rem;font-variant-numeric:tabular-nums}
+.explainer-chapters button:hover{background:#edf5f2;color:var(--teal-dark)}
+.explainer-chapters button[aria-current=true]{border-top-color:var(--teal);background:#e6f3ee;color:var(--teal-dark)}
+.explainer-chapters button:focus-visible{outline-offset:-5px}
+.explainer-caption{padding:24px 28px;min-height:138px}
+.explainer-caption strong{display:block;font-size:1.125rem;line-height:1.5;color:var(--teal-dark)}
+.explainer-caption p{font-size:1rem;line-height:1.75;color:var(--muted);margin-top:7px;max-width:960px}
+.explainer-help{color:var(--muted);font-size:.875rem;line-height:1.7;text-align:center;margin:18px auto;max-width:850px}
+.explainer-transcript{max-width:850px;margin:24px auto 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.explainer-transcript summary{cursor:pointer;padding:16px 0;font-size:1rem;color:var(--teal-dark);font-weight:600}
+.explainer-transcript>div{padding:0 0 18px}
+.explainer-transcript p{font-size:1rem;line-height:1.8;color:var(--muted);margin:0 0 12px}
+.explainer-transcript p:last-child{margin-bottom:0}
+.explainer-transcript strong{color:var(--ink)}
+@media(max-width:850px){
+  .explainer-chapters{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .explainer-chapters button:nth-child(4){border-left:0}
+  .explainer-chapters button:nth-child(n+4){border-bottom:0}
+  .explainer-caption{min-height:168px}
+}
+@media(max-width:600px){
+  .explainer-card{border-radius:18px}
+  .explainer-toolbar{padding:12px;flex-wrap:wrap;gap:10px}
+  .explainer-toolbar>p{font-size:.875rem;gap:8px}
+  .explainer-duration{padding-right:8px}
+  .explainer-actions{margin-left:auto}
+  .explainer-actions .play-control{min-width:84px;padding-inline:12px}
+  .explainer-replay{padding-inline:10px}
+  .explainer-chapters button{padding:11px 10px;min-height:86px;font-size:.875rem}
+  .explainer-caption{padding:20px;min-height:226px}
+  .explainer-caption strong{font-size:1.0625rem}
+  .explainer-help{text-align:left}
+}
